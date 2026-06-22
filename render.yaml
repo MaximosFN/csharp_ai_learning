@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: csharp-api
+    env: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt && python backend/manage.py collectstatic --noinput
+    startCommand: cd backend && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 4
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: csharp-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: false
+      - key: ALLOWED_HOSTS
+        value: .onrender.com,localhost,127.0.0.1
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://csharp-ai-learning.onrender.com,https://csharp-pro.netlify.app
+      - key: USE_SQLITE
+        value: false
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings
+
+  - type: web
+    name: csharp-frontend
+    env: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://csharp-api.onrender.com
+
+databases:
+  - name: csharp-db
+    plan: free
+    databaseName: csharp_learn
